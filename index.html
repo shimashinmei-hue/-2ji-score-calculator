@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#edf2f5">
+<title>2次で何点必要？計算</title>
+<style>
+:root {
+  --bg: #edf2f5;
+  --surface: #ffffff;
+  --surface-2: #f5f8fa;
+  --ink: #172b40;
+  --muted: #50677d;
+  --line: #d3dee7;
+  --blue: #155b8a;
+  --blue-deep: #10466c;
+  --blue-soft: #e5f0f7;
+  --teal: #12685f;
+  --teal-soft: #e5f3ef;
+  --red: #a33036;
+  --red-soft: #fff0ef;
+  --gold: #9b6a12;
+  --gold-soft: #fff5de;
+  --step-0: clamp(1rem, .96rem + .18vw, 1.1rem);
+  --step-1: clamp(1.22rem, 1.08rem + .6vw, 1.55rem);
+  --step-2: clamp(1.7rem, 1.32rem + 1.5vw, 2.5rem);
+  --step-3: clamp(2.35rem, 1.65rem + 3vw, 4rem);
+  --space: clamp(1rem, .85rem + .8vw, 1.45rem);
+  --radius: 18px;
+  --focus-ring: 0 0 0 4px rgba(41,124,175,.14);
+  --shadow: 0 1px 2px rgba(20,46,68,.05), 0 14px 34px -24px rgba(20,46,68,.3);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; }
+input { accent-color: var(--blue); }
+input:focus-visible { outline: 3px solid #297caf; outline-offset: 2px; box-shadow: var(--focus-ring); }
+button { color: inherit; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid #297caf; outline-offset: 3px; }
+.shell { width: min(1160px, calc(100% - 32px)); margin-inline: auto; }
+.topbar { background: var(--ink); color: #f5f8fb; border-bottom: 4px solid var(--blue); }
+.topbar-inner { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display:flex; align-items:center; gap: 12px; font-weight: 760; letter-spacing: .02em; }
+.brand-mark { width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.38); border-radius: 9px; display:grid; place-items:center; color:#b9d7e9; font-size: .78rem; font-weight:800; }
+.topbar-note { color: #c5d4df; font-size: .82rem; }
+main { padding: clamp(24px, 4vw, 48px) 0 72px; }
+.hero { display:grid; grid-template-columns: minmax(0,1fr) minmax(220px, .34fr); gap: 24px; align-items:end; margin-bottom: 28px; }
+.hero > div { min-width: 0; }
+.kicker { margin:0 0 8px; color:var(--blue); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+h1 { margin:0; font-size:var(--step-3); line-height:1.12; letter-spacing:-.045em; font-weight:830; }
+.hero-copy { max-width: 65ch; margin: 14px 0 0; color:var(--muted); }
+.hero-stamp { justify-self:end; width:min(100%, 250px); border-left:3px solid var(--blue); padding: 8px 0 8px 16px; color:var(--muted); font-size:.88rem; }
+.hero-stamp strong { display:block; color:var(--ink); font-size:1rem; }
+.section { margin-top: 34px; }
+.section-head { display:flex; justify-content:space-between; align-items:end; gap: 18px; margin-bottom:14px; }
+.section-head h2 { margin:0; font-size:var(--step-1); line-height:1.3; letter-spacing:-.02em; }
+.section-head p { margin:4px 0 0; color:var(--muted); font-size:.9rem; }
+.section-tag { color:var(--blue); background:var(--blue-soft); border-radius:999px; padding:4px 10px; font-size:.76rem; font-weight:750; white-space:nowrap; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+.results-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.result-card { position:relative; overflow:hidden; padding:20px 22px 19px; border-top:4px solid var(--blue); transition: box-shadow .18s ease, transform .18s ease; }
+.result-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -20px rgba(20,46,68,.42); }
+.result-card::after { content:""; position:absolute; right:-23px; top:-36px; width:112px; height:112px; border:1px solid rgba(21,91,138,.1); border-radius:50%; box-shadow:0 0 0 14px rgba(21,91,138,.035), 0 0 0 28px rgba(21,91,138,.025); pointer-events:none; }
+.result-card.over { border-top-color:var(--red); }
+.result-top { display:flex; justify-content:space-between; gap:10px; align-items:start; position:relative; z-index:1; }
+.school-name { margin:0; font-size:1.06rem; line-height:1.45; font-weight:780; }
+.school-sub { color:var(--muted); font-size:.86rem; margin-top:2px; }
+.year-pill { border:1px solid var(--line); border-radius:999px; padding:1px 9px; color:var(--muted); font-size:.76rem; white-space:nowrap; }
+.rate-label { margin:18px 0 0; color:var(--muted); font-size:.78rem; font-weight:750; letter-spacing:.04em; }
+.big-rate { display:flex; align-items:baseline; gap:6px; color:var(--blue-deep); font-size:clamp(2.6rem, 5vw, 4.15rem); line-height:1.08; font-weight:850; letter-spacing:-.055em; position:relative; z-index:1; }
+.over .big-rate { color:var(--red); }
+.big-rate small { font-size:.9rem; font-weight:700; letter-spacing:0; }
+.result-message { margin:8px 0 0; color:var(--muted); font-size:.86rem; }
+.result-message.alert { color:var(--red); font-weight:760; }
+.result-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:15px; margin-top:17px; border-top:1px solid var(--line); }
+.detail-box { min-width:0; }
+.detail-label { display:block; color:var(--muted); font-size:.75rem; }
+.detail-value { display:block; font-size:1.04rem; font-weight:780; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.avgline { margin:14px 0 0; padding:10px 12px; background:var(--surface-2); border-radius:10px; color:var(--muted); font-size:.83rem; }
+.avgline strong { color:var(--ink); font-variant-numeric:tabular-nums; }
+.empty-results { grid-column:1/-1; border:1px dashed #b8c8d5; background:rgba(255,255,255,.62); border-radius:var(--radius); padding:20px; }
+.empty-title { margin:0 0 12px; font-size:.9rem; color:var(--muted); font-weight:750; }
+.sample-card { opacity:.52; max-width:530px; border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#fff; }
+.sample-head { display:flex; justify-content:space-between; color:var(--ink); font-size:.87rem; font-weight:750; }
+.sample-rate { color:var(--blue-deep); font-size:2.4rem; font-weight:850; line-height:1.2; letter-spacing:-.05em; }
+.sample-foot { color:var(--muted); font-size:.79rem; }
+.panel { padding:clamp(16px,2.4vw,26px); }
+.field input { transition: border-color .15s ease, box-shadow .15s ease; }
+.field input:focus { border-color: var(--blue); outline: none; box-shadow: var(--focus-ring); }
+.button:focus-visible, .icon-button:focus-visible { outline: 3px solid #297caf; outline-offset: 3px; }
+.button:active { transform: translateY(0); }
+.subject-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.field { min-width:0; }
+.field label, .field-label { display:block; margin-bottom:5px; font-size:.83rem; font-weight:720; color:var(--ink); }
+.field-hint { display:block; color:var(--muted); font-size:.72rem; font-weight:500; }
+.input-wrap { position:relative; }
+input[type="number"], input[type="text"], input[type="url"], input[type="date"] {
+  width:100%; min-height:48px; padding:10px 12px; border:1px solid #b9c9d5; border-radius:10px; background:#fff; color:var(--ink); font-size:1.02rem; font-variant-numeric:tabular-nums;
+}
+input[type="number"] { text-align:right; }
+input::placeholder { color:#91a1ae; }
+input[aria-invalid="true"] { border-color:var(--red); background:#fffafa; }
+.max-suffix { position:absolute; right:11px; top:50%; transform:translateY(-50%); color:#718496; font-size:.75rem; pointer-events:none; }
+.has-suffix input { padding-right:48px; }
+.note { margin:14px 0 0; padding:11px 13px; background:var(--gold-soft); border-left:3px solid #c08a2c; color:#684b16; border-radius:0 9px 9px 0; font-size:.84rem; }
+.validation { min-height:0; margin-top:10px; color:var(--red); font-size:.83rem; }
+.validation:empty { display:none; }
+.action-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:10px; padding:9px 15px; border:1px solid var(--blue); background:var(--blue); color:#fff; font-size:.88rem; font-weight:760; cursor:pointer; transition:transform .15s ease, background .15s ease; }
+.button:hover { background:var(--blue-deep); transform:translateY(-1px); }
+.button.secondary { background:#fff; color:var(--blue-deep); }
+.button.secondary:hover { background:var(--blue-soft); }
+.button.quiet { border-color:var(--line); color:var(--muted); background:transparent; }
+.button.danger { border-color:#d9a9aa; background:#fff; color:var(--red); }
+.button.small { min-height:36px; padding:6px 11px; font-size:.8rem; }
+.icon-button { min-width:38px; min-height:38px; border:1px solid #e0bfc0; border-radius:9px; background:#fff; color:var(--red); cursor:pointer; font-weight:800; }
+.file-input { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.university-list { display:grid; gap:16px; }
+.uni-card { padding:clamp(16px,2.2vw,24px); }
+.uni-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--line); }
+.uni-title { display:flex; align-items:center; gap:10px; min-width:0; }
+.uni-index { display:grid; place-items:center; width:30px; height:30px; flex:0 0 30px; background:var(--blue-soft); color:var(--blue-deep); border-radius:9px; font-size:.79rem; font-weight:850; }
+.uni-title h3 { margin:0; font-size:1.05rem; line-height:1.35; overflow-wrap:anywhere; }
+.uni-title small { display:block; color:var(--muted); font-size:.76rem; font-weight:500; margin-top:2px; }
+.uni-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.group-title { margin:20px 0 10px; display:flex; align-items:center; gap:10px; font-size:.92rem; font-weight:800; }
+.group-title::after { content:""; height:1px; flex:1; background:var(--line); }
+.allocation-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:11px; }
+.verify-row { display:flex; align-items:flex-start; gap:9px; margin-top:13px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; color:var(--muted); font-size:.83rem; }
+.verify-row input { width:19px; height:19px; flex:0 0 auto; margin:2px 0 0; accent-color:var(--teal); }
+.uni-status { margin:14px 0 0; padding:10px 12px; border-radius:9px; background:var(--gold-soft); color:#684b16; font-size:.82rem; }
+.uni-status.good { background:var(--teal-soft); color:#15574f; }
+.compare-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:13px; background:#fff; }
+table { width:100%; border-collapse:collapse; min-width:780px; font-size:.83rem; }
+th, td { padding:12px 13px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:#f3f7f9; color:var(--muted); font-size:.75rem; font-weight:780; white-space:nowrap; }
+tbody tr:last-child td { border-bottom:0; }
+td.numeric { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.status-text { font-weight:760; }
+.status-text.bad { color:var(--red); }
+.disclaimer { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:22px; }
+.disclaimer p { margin:0; padding:13px 15px; border-left:3px solid #7a91a4; background:rgba(255,255,255,.63); color:var(--muted); font-size:.83rem; }
+.save-state { color:#cfdae3; font-size:.75rem; }
+.footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.78rem; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media (max-width:850px) {
+  .hero { grid-template-columns:1fr; }
+  .hero-stamp { justify-self:start; width:auto; }
+  .subject-grid, .allocation-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .uni-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:560px) {
+  .shell { width:min(100% - 22px, 1160px); }
+  .topbar-inner { min-height:54px; }
+  .topbar-note { display:none; }
+  main { padding-top:24px; }
+  .hero { gap:14px; margin-bottom:20px; }
+  .results-grid { grid-template-columns:1fr; }
+  .subject-grid, .allocation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .uni-grid { grid-template-columns:1fr 1fr; gap:10px; }
+  .uni-header { align-items:flex-start; }
+  .uni-title { align-items:flex-start; }
+  .result-details { gap:8px; }
+  .detail-value { font-size:.98rem; }
+  .disclaimer { grid-template-columns:1fr; }
+  .section-head { align-items:start; flex-direction:column; }
+  .field label { font-size:.79rem; }
+  .result-card { padding:17px; }
+  .panel { padding:15px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
+@media print {
+  body { background:#fff; color:#111; }
+  .topbar { background:#fff; color:#111; border-bottom:1px solid #777; }
+  .brand-mark, .topbar-note, .action-row, .icon-button, .no-print { display:none !important; }
+  .topbar-inner { min-height:auto; padding:8px 0; }
+  main { padding:12px 0; }
+  .card, .compare-wrap { box-shadow:none; break-inside:avoid; }
+  .section { margin-top:20px; }
+  @page { size:A4; margin:15mm; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">2次</span><span>2次で何点必要？計算</span></div>
+    <div class="topbar-note">共通テストの換算点から、必要な2次得点を計算</div>
+    <span class="save-state" id="saveState" aria-live="polite">この端末に自動保存</span>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <p class="kicker">Score planner / 共通テスト → 2次試験</p>
+      <h1 id="page-title">2次で、あと何点いる？</h1>
+      <p class="hero-copy">共通テストの素点を大学ごとの配点に換算し、合格最低点・合格者平均点までに必要な2次試験の点数と得点率を比較できます。</p>
+    </div>
+    <aside class="hero-stamp"><strong>公式資料を確認して入力</strong>大学データは内蔵していません。配点・総合点は、各大学の公式募集要項や公表資料を確認して入力してください。</aside>
+  </section>
+
+  <section class="section" aria-labelledby="results-title">
+    <div class="section-head">
+      <div><h2 id="results-title">大学ごとの残り得点率</h2><p>合格最低点までに必要な2次試験の得点率を表示します。合否を判定するものではありません。</p></div>
+      <span class="section-tag" id="ctScoreBadge">共通テスト換算 — 点</span>
+    </div>
+    <div id="resultArea" class="results-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="section" aria-labelledby="raw-title">
+    <div class="section-head">
+      <div><h2 id="raw-title">共通テストの素点</h2><p>全大学で共通の入力です。得点を入力すると各大学の結果に反映されます。</p></div>
+      <span class="section-tag">10科目</span>
+    </div>
+    <div class="card panel">
+      <div class="subject-grid" id="scoreFields"></div>
+      <p class="note">理科基礎科目を選択した場合は理科1に2科目の合計を入力し、理科2を0点にしてください。</p>
+      <div class="validation" id="scoreErrors" role="alert"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="uni-title">
+    <div class="section-head">
+      <div><h2 id="uni-title">大学ごとの配点・合格点</h2><p>比較したい大学を追加して、募集要項などの数値を入力してな。</p></div>
+      <button class="button" id="addUniversity" type="button">＋ 大学を追加</button>
+    </div>
+    <div class="university-list" id="universityList"></div>
+  </section>
+
+  <section class="section" aria-labelledby="compare-title">
+    <div class="section-head">
+      <div><h2 id="compare-title">比較一覧</h2><p>横にスクロールして、大学ごとの必要点を見比べられるで。</p></div>
+    </div>
+    <div class="compare-wrap" id="comparisonArea"></div>
+  </section>
+
+  <section class="section card panel no-print" aria-labelledby="transfer-title">
+    <div class="section-head" style="margin-bottom:12px">
+      <div><h2 id="transfer-title">データの保存・引き継ぎ</h2><p>入力内容はこの端末に自動保存。JSONで別端末や他のAIへ引き継げるで。</p></div>
+    </div>
+    <div class="action-row">
+      <button class="button secondary" type="button" id="exportJson">JSONを書き出す</button>
+      <button class="button secondary" type="button" id="importJson">JSONを読み込む</button>
+      <input class="file-input" id="jsonFile" type="file" accept="application/json,.json" aria-label="読み込むJSONファイル">
+      <button class="button quiet" type="button" id="clearAll">入力をすべて消す</button>
+      <span id="transferMessage" role="status" style="color:var(--muted);font-size:.8rem"></span>
+    </div>
+  </section>
+
+  <aside class="disclaimer" aria-label="注意事項">
+    <p>合格最低点は年度ごとに上下します。過去の数値は目安として扱ってな。</p>
+    <p>配点比率（傾斜配点・圧縮・加算）は大学・学部ごとに大きく異なります。必ず公式の募集要項で確認してください。</p>
+  </aside>
+  <footer class="footer"><span>計算式：素点 × 大学別配点 ÷ 素点満点</span><span>入力データはブラウザ内に保存。外部へ送信せえへんで。</span></footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const STORE_KEY = '2ji-score-planner-v1';
+  const subjects = [
+    {key:'japanese', label:'国語', max:200},
+    {key:'social1', label:'社会1', max:100},
+    {key:'social2', label:'社会2', max:100},
+    {key:'math1', label:'数学1', max:100},
+    {key:'math2', label:'数学2', max:100},
+    {key:'science1', label:'理科1', max:100},
+    {key:'science2', label:'理科2', max:100},
+    {key:'englishR', label:'英語R', max:100},
+    {key:'englishL', label:'英語L', max:100},
+    {key:'info', label:'情報', max:100}
+  ];
+  const blankScores = () => Object.fromEntries(subjects.map(s => [s.key, '']));
+  const blankUniversity = () => ({
+    name:'', faculty:'', department:'', year:'', allocations:Object.fromEntries(subjects.map(s => [s.key, ''])),
+    secondMax:'', minTotal:'', avgTotal:''
+  });
+  let state = {version:1, scores:blankScores(), universities:[]};
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const parseNum = (value) => value === '' || value === null || value === undefined ? NaN : Number(value);
+  const fmt = (n, digits=2) => Number(n).toLocaleString('ja-JP', {maximumFractionDigits:digits, minimumFractionDigits:0});
+  const signed = (n) => n < 0 ? '−' + fmt(Math.abs(n)) : fmt(n);
+  function fieldMarkup(label, key, value, type='text', hint='', attrs='') {
+    return `<div class="field"><label for="${key}">${label}${hint ? `<span class="field-hint">${hint}</span>` : ''}</label><input id="${key}" type="${type}" value="${esc(value)}" ${attrs}></div>`;
+  }
+  function renderScores() {
+    $('scoreFields').innerHTML = subjects.map(s => `<div class="field"><label for="score-${s.key}">${s.label}<span class="field-hint">満点 ${s.max}点</span></label><div class="input-wrap has-suffix"><input id="score-${s.key}" type="number" inputmode="numeric" min="0" max="${s.max}" step="1" placeholder="—" value="${esc(state.scores[s.key])}" data-score="${s.key}" aria-label="${s.label}の素点、満点${s.max}点"><span class="max-suffix">/ ${s.max}</span></div></div>`).join('');
+  }
+  function uniDisplayName(u, i) {
+    const name = [u.name, u.faculty, u.department].filter(Boolean).join(' ');
+    return name || `大学 ${i+1}（名称未入力）`;
+  }
+  function renderUniversities() {
+    const host = $('universityList');
+    if (!state.universities.length) {
+      host.innerHTML = '<div class="card panel" style="color:var(--muted);font-size:.9rem">大学データはまだ登録されていません。「大学を追加」から、公式資料を確認しながら入力してください。サンプルは計算対象に含まれません。</div>';
+      return;
+    }
+    host.innerHTML = state.universities.map((u, i) => {
+      const title = esc(uniDisplayName(u, i));
+      const meta = u.year ? `${esc(u.year)}年度` : '対象年度未入力';
+      const base = `u${i}`;
+      const identity = [
+        ['大学名','name',u.name,'text','例：名古屋大学'],
+        ['学部','faculty',u.faculty,'text','例：法学部'],
+        ['学科','department',u.department,'text','例：法律学科'],
+        ['対象年度','year',u.year,'number','例：2026']
+      ].map(([label,key,val,type,hint]) => `<div class="field"><label for="${base}-${key}">${label}</label><input id="${base}-${key}" type="${type}" ${type==='number'?'inputmode="numeric" min="1900" max="2200" step="1"':''} placeholder="${hint}" value="${esc(val)}" data-uni="${i}" data-field="${key}"></div>`).join('');
+      const allocations = subjects.map(s => `<div class="field"><label for="${base}-alloc-${s.key}">${s.label}<span class="field-hint">換算後満点</span></label><div class="input-wrap has-suffix"><input id="${base}-alloc-${s.key}" type="number" inputmode="decimal" min="0" step="any" placeholder="—" value="${esc(u.allocations[s.key])}" data-uni="${i}" data-allocation="${s.key}" aria-label="${s.label}の大学別配点"><span class="max-suffix">点</span></div></div>`).join('');
+      const mainInputs = [
+        ['2次試験の満点','secondMax',u.secondMax,'number','0より大きい数'],
+        ['合格最低点（総合）','minTotal',u.minTotal,'number','点'],
+        ['合格者平均点（総合）','avgTotal',u.avgTotal,'number','小数可']
+      ].map(([label,key,val,type,hint]) => `<div class="field"><label for="${base}-${key}">${label}<span class="field-hint">${hint}</span></label><input id="${base}-${key}" type="number" inputmode="decimal" min="0" step="any" placeholder="—" value="${esc(val)}" data-uni="${i}" data-field="${key}"></div>`).join('');
+      return `<article class="card uni-card" data-university-card="${i}">
+        <div class="uni-header"><div class="uni-title"><span class="uni-index">${String(i+1).padStart(2,'0')}</span><div><h3>${title}</h3><small>${meta}</small></div></div><button class="icon-button" type="button" data-remove="${i}" aria-label="${title}を削除">削除</button></div>
+        <div class="uni-grid">${identity}${mainInputs}</div>
+        <h4 class="group-title">共通テスト科目別配点</h4><div class="allocation-grid">${allocations}</div>
+        <div class="uni-status" id="uni-status-${i}" role="status"></div>
+      </article>`;
+    }).join('');
+  }
+  function scoreValidation() {
+    const errors = [];
+    subjects.forEach(s => {
+      const val = state.scores[s.key];
+      const el = document.querySelector(`[data-score="${s.key}"]`);
+      if (val === '' || !Number.isFinite(parseNum(val))) errors.push(`${s.label}が未入力やで`);
+      else if (parseNum(val) < 0) errors.push(`${s.label}は0点以上で入力してな`);
+      else if (parseNum(val) > s.max) errors.push(`${s.label}は満点の${s.max}点を超えてるで`);
+      if (el) el.setAttribute('aria-invalid', errors.some(e => e.startsWith(s.label)) ? 'true' : 'false');
+    });
+    return errors;
+  }
+  function analyze(u) {
+    const issues = [];
+    const baseNames = [['name','大学名'],['faculty','学部'],['department','学科'],['year','対象年度']];
+    baseNames.forEach(([key,label]) => { if (!String(u[key] ?? '').trim()) issues.push(`${label}が未入力`); });
+    if (u.year && (!/^\d{4}$/.test(String(u.year)) || Number(u.year) < 1900 || Number(u.year) > 2200)) issues.push('対象年度は4桁で入力');
+    if (!Number.isFinite(parseNum(u.secondMax)) || parseNum(u.secondMax) <= 0) issues.push('2次試験の満点は0より大きい数を入力');
+    if (!Number.isFinite(parseNum(u.minTotal)) || parseNum(u.minTotal) < 0) issues.push('合格最低点（総合）が未入力または不正');
+    if (!Number.isFinite(parseNum(u.avgTotal)) || parseNum(u.avgTotal) < 0) issues.push('合格者平均点（総合）が未入力または不正');
+    subjects.forEach(s => {
+      const v = parseNum(u.allocations[s.key]);
+      if (!Number.isFinite(v)) issues.push(`${s.label}の大学別配点が未入力`);
+      else if (v < 0) issues.push(`${s.label}の大学別配点は0以上`);
+    });
+    const scoreErrors = scoreValidation();
+    if (scoreErrors.length) issues.unshift(...scoreErrors);
+    if (issues.length) return {ok:false, issues:[...new Set(issues)]};
+    let ct = 0;
+    subjects.forEach(s => { ct += parseNum(state.scores[s.key]) * parseNum(u.allocations[s.key]) / s.max; });
+    const secondMax = parseNum(u.secondMax);
+    const minGap = parseNum(u.minTotal) - ct;
+    const avgGap = parseNum(u.avgTotal) - ct;
+    // 既に基準点を超えている場合、必要点率はマイナスにせず0%とし、超過点を別に表示する。
+    const minNeed = Math.max(0, minGap);
+    const avgNeed = Math.max(0, avgGap);
+    return {ok:true, ct, secondMax, minGap, minNeed, minSurplus:Math.max(0, -minGap), minRate:minNeed/secondMax*100, avgGap, avgNeed, avgSurplus:Math.max(0, -avgGap), avgRate:avgNeed/secondMax*100};
+  }
+  function messageFor(gap, rate, kind) {
+    if (rate > 100) return {text:'満点でも届きません', alert:true};
+    if (gap < 0) return {text:kind === 'minimum' ? '共通テスト時点で最低点を上回っています' : '共通テスト時点で合格者平均点を上回っています', alert:false};
+    if (gap === 0) return {text:kind === 'minimum' ? '共通テスト時点で最低点に到達しています' : '共通テスト時点で合格者平均点に到達しています', alert:false};
+    return {text:'', alert:false};
+  }
+  function resultCard(u, i, result) {
+    const name = esc(uniDisplayName(u, i));
+    const year = u.year ? `${esc(u.year)}年度` : '年度未入力';
+    const sub = [u.faculty, u.department].filter(Boolean).join('／');
+    if (!result.ok) {
+      return `<article class="card result-card"><div class="result-top"><div><h3 class="school-name">${name}</h3><div class="school-sub">${esc(sub || '学部・学科未入力')}</div></div><span class="year-pill">${year}</span></div><p class="rate-label">計算結果</p><div class="big-rate" style="font-size:1.65rem">計算できません</div><p class="result-message">${esc(result.issues.slice(0,5).join('／'))}${result.issues.length>5?` ほか${result.issues.length-5}件`:''}</p></article>`;
+    }
+    const minMsg = messageFor(result.minGap, result.minRate, 'minimum');
+    const avgMsg = messageFor(result.avgGap, result.avgRate, 'average');
+    const over = result.minRate > 100;
+    const rateText = `${fmt(result.minRate,1)}%`;
+    const avgNote = avgMsg.text ? ` · ${avgMsg.text}` : '';
+    const minDetail = result.minGap < 0 ? `最低点を ${fmt(result.minSurplus)} 点上回っています` : `あと ${fmt(result.minNeed)} 点`;
+    const avgDetail = result.avgGap < 0 ? `平均点を ${fmt(result.avgSurplus)} 点上回っています` : `あと ${fmt(result.avgNeed)} 点`;
+    return `<article class="card result-card ${over?'over':''}"><div class="result-top"><div><h3 class="school-name">${name}</h3><div class="school-sub">${esc(sub)}</div></div><span class="year-pill">${year}</span></div><p class="rate-label">合格最低点までに必要な2次得点率</p><div class="big-rate">${rateText}<small>必要点率</small></div>${minMsg.text?`<p class="result-message ${minMsg.alert?'alert':''}">${esc(minMsg.text)}</p>`:''}<div class="result-details"><div class="detail-box"><span class="detail-label">合格最低点まで</span><strong class="detail-value">${minDetail}</strong></div><div class="detail-box"><span class="detail-label">2次試験の満点</span><strong class="detail-value">${fmt(result.secondMax)} 点</strong></div></div><p class="avgline">合格者平均点基準：<strong>${avgDetail}</strong> ／ 必要得点率 <strong>${fmt(result.avgRate,1)}%</strong>${esc(avgNote)}</p><p class="result-message">換算後共通テスト得点：${fmt(result.ct)}点</p></article>`;
+  }
+  function renderResults() {
+    const host = $('resultArea');
+    const errors = scoreValidation();
+    $('scoreErrors').textContent = errors.length ? errors.join('。') + '。各大学の計算結果は表示できへんで。' : '';
+    const validScores = errors.length === 0;
+    if (!state.universities.length) {
+      $('ctScoreBadge').textContent = '共通テスト換算 — 点';
+      host.innerHTML = `<div class="empty-results"><p class="empty-title">入力例（サンプル／計算対象外）</p><div class="sample-card"><div class="sample-head"><span>名古屋大学 法学部 法律学科</span><span>2026年度</span></div><div class="sample-rate">51.3%</div><div class="sample-foot">最低点まで308点 ／ 2次満点600点　・　平均点基準59.7%</div></div></div>`;
+      return;
+    }
+    const analyses = state.universities.map(u => validScores ? analyze(u) : {ok:false, issues:errors});
+    const firstValid = analyses.find(a => a.ok);
+    $('ctScoreBadge').textContent = firstValid ? `換算例 ${fmt(firstValid.ct)} 点` : '共通テスト換算 — 点';
+    host.innerHTML = state.universities.map((u,i) => resultCard(u,i,analyses[i])).join('');
+  }
+  function renderComparison() {
+    const host = $('comparisonArea');
+    if (!state.universities.length) {
+      host.innerHTML = '<div style="padding:17px;color:var(--muted);font-size:.86rem">大学を追加すると比較一覧が表示されます。サンプル数値は一覧に含まれません。</div>';
+      return;
+    }
+    const scoreErrors = scoreValidation();
+    const rows = state.universities.map((u,i) => {
+      const r = scoreErrors.length ? {ok:false,issues:scoreErrors} : analyze(u);
+      const label = esc(uniDisplayName(u,i));
+      if (!r.ok) return `<tr><td>${label}</td><td>${esc(u.year||'—')}</td><td colspan="4" class="status-text bad">計算できません：${esc(r.issues.slice(0,2).join('／'))}${r.issues.length>2?' ほか':''}</td></tr>`;
+      const status = r.minRate > 100 ? '2次満点でも届かない見込み' : (r.minGap < 0 ? `共通テスト換算で最低点を${fmt(r.minSurplus)}点超過` : '計算済み');
+      return `<tr><td>${label}</td><td>${esc(u.year)}年度</td><td class="numeric">${fmt(r.ct)}点</td><td class="numeric">${fmt(r.minNeed)}点</td><td class="numeric">${fmt(r.minRate,1)}%</td><td class="status-text ${r.minRate>100?'bad':''}">${status}</td></tr>`;
+    }).join('');
+    host.innerHTML = `<table><thead><tr><th>大学・学部・学科</th><th>年度</th><th>共通テスト換算</th><th>2次試験で必要な点数</th><th>残り得点率</th><th>表示</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); $('saveState').textContent = '保存済み'; }
+    catch (_) { $('saveState').textContent = '保存できませんでした'; }
+  }
+  function refresh() { save(); renderResults(); renderComparison(); updateStatuses(); }
+  function updateStatuses() {
+    state.universities.forEach((u,i) => {
+      const el = $(`uni-status-${i}`);
+      if (!el) return;
+      const r = analyze(u);
+      el.classList.toggle('good', r.ok);
+      el.textContent = r.ok ? `入力確認OK：共通テスト換算 ${fmt(r.ct)}点。上のカードに必要点を表示中やで。` : `計算できません：${r.issues.slice(0,4).join('／')}${r.issues.length>4?` ほか${r.issues.length-4}件`:''}`;
+    });
+  }
+  function renderAll() { renderScores(); renderUniversities(); renderResults(); renderComparison(); updateStatuses(); }
+  function sanitizeImported(obj) {
+    if (!obj || typeof obj !== 'object' || !obj.scores || !Array.isArray(obj.universities)) throw new Error('ファイルの形式が違うで。');
+    const scores = blankScores();
+    subjects.forEach(s => { const v = obj.scores[s.key]; scores[s.key] = v === undefined || v === null ? '' : String(v); });
+    const universities = obj.universities.map(raw => {
+      if (!raw || typeof raw !== 'object') throw new Error('大学データの形式が正しくないで。');
+      const u = blankUniversity();
+      ['name','faculty','department','year','secondMax','minTotal','avgTotal'].forEach(k => { if (raw[k] !== undefined && raw[k] !== null) u[k] = String(raw[k]); });
+      if (raw.allocations && typeof raw.allocations === 'object') subjects.forEach(s => { if (raw.allocations[s.key] !== undefined && raw.allocations[s.key] !== null) u.allocations[s.key] = String(raw.allocations[s.key]); });
+      return u;
+    });
+    return {version:1, scores, universities};
+  }
+  function init() {
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) state = sanitizeImported(JSON.parse(saved));
+    } catch (_) { state = {version:1, scores:blankScores(), universities:[]}; }
+    renderAll();
+  }
+  $('scoreFields').addEventListener('input', e => {
+    const key = e.target.dataset.score;
+    if (!key) return;
+    state.scores[key] = e.target.value;
+    refresh();
+  });
+  $('universityList').addEventListener('input', e => {
+    const i = Number(e.target.dataset.uni);
+    if (!Number.isInteger(i) || !state.universities[i]) return;
+    const u = state.universities[i];
+    if (e.target.dataset.field) u[e.target.dataset.field] = e.target.value;
+    else if (e.target.dataset.allocation) u.allocations[e.target.dataset.allocation] = e.target.value;
+    refresh();
+  });
+  $('universityList').addEventListener('click', e => {
+    const button = e.target.closest('[data-remove]');
+    if (!button) return;
+    const index = Number(button.dataset.remove);
+    state.universities.splice(index,1);
+    renderAll(); save();
+  });
+  $('addUniversity').addEventListener('click', () => {
+    state.universities.push(blankUniversity());
+    renderAll(); save();
+    const cards = $('universityList').querySelectorAll('.uni-card');
+    cards[cards.length-1]?.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  $('exportJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = '2ji-score-data.json'; a.click(); URL.revokeObjectURL(url);
+    $('transferMessage').textContent = 'JSONを書き出したで。';
+  });
+  $('importJson').addEventListener('click', () => $('jsonFile').click());
+  $('jsonFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    try {
+      const imported = sanitizeImported(JSON.parse(await file.text()));
+      state = imported; renderAll(); save(); $('transferMessage').textContent = '読み込みできたで。';
+    } catch (err) { $('transferMessage').textContent = err.message || '読み込みに失敗したで。'; }
+    e.target.value = '';
+  });
+  $('clearAll').addEventListener('click', () => {
+    if (!confirm('入力内容をすべて消すで。よろしい？')) return;
+    state = {version:1, scores:blankScores(), universities:[]}; renderAll(); save(); $('transferMessage').textContent = '入力を消したで。';
+  });
+  init();
+})();
+</script>
+</body>
+</html>
